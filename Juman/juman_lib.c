@@ -289,7 +289,7 @@ BOOL juman_init_rc ( FILE *fp ) {
 		if ( ( endchar ( dic_file_name ) ) != '\\' )
 			strcat ( dic_file_name, "\\" ) ;
 
-		sprintf ( full_file_name, "%s%s", dic_file_name, PATFILE ) ;
+		snprintf ( full_file_name, sizeof(full_file_name), "%s%s", dic_file_name, PATFILE ) ;
 		strcat ( dic_file_name, DICFILE ) ;
 		DicFile.dic[num] = my_fopen ( dic_file_name , "rb" ) ;
 		pat_init_tree_top ( &DicFile.tree_top[0] ) ;
@@ -335,7 +335,7 @@ BOOL juman_init_rc ( FILE *fp ) {
 					cell2 = cdr(cell2);
 
 					/* 辞書のオープン */
-					sprintf(full_file_name, "%s%s", dic_file_name, PATFILE);
+					snprintf(full_file_name, sizeof(full_file_name), "%s%s", dic_file_name, PATFILE);
 					strcat(dic_file_name, DICFILE);
 					DicFile.dic[num] = my_fopen(dic_file_name , "r");
 					pat_init_tree_top(&DicFile.tree_top[num]);
@@ -1239,7 +1239,7 @@ char* get_path_mrph(int path_num, int para_flag)
 	case Op_E2:
 		len += (int)strlen(mrph_p->imis) + 1;
 		ret = (char*)malloc(len);
-		sprintf(ret, "%s%s %s %s %s %d %s %d %s %d %s %d %s\n", kigou, midasi1, yomi, midasi2,
+		snprintf(ret, len, "%s%s %s %s %s %d %s %d %s %d %s %d %s\n", kigou, midasi1, yomi, midasi2,
 			Class[mrph_p->hinsi][0].id, mrph_p->hinsi,
 			mrph_p->bunrui ? Class[mrph_p->hinsi][mrph_p->bunrui].id : (U_CHAR*)"*", mrph_p->bunrui,
 			mrph_p->katuyou1 ? Type[mrph_p->katuyou1].name : (U_CHAR*)"*", mrph_p->katuyou1,
@@ -1248,7 +1248,7 @@ char* get_path_mrph(int path_num, int para_flag)
 		break;
 	case Op_E:
 		ret = (char*)malloc(len);
-		sprintf(ret, "%s%s %s %s %s %d %s %d %s %d %s %d\n", kigou, midasi1, yomi, midasi2,
+		snprintf(ret, len, "%s%s %s %s %s %d %s %d %s %d %s %d\n", kigou, midasi1, yomi, midasi2,
 			Class[mrph_p->hinsi][0].id, mrph_p->hinsi,
 			mrph_p->bunrui ? Class[mrph_p->hinsi][mrph_p->bunrui].id : (U_CHAR*)"*", mrph_p->bunrui,
 			mrph_p->katuyou1 ? Type[mrph_p->katuyou1].name : (U_CHAR*)"*", mrph_p->katuyou1,
