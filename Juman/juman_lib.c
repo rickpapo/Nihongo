@@ -1195,65 +1195,67 @@ MRPH *prepare_path_mrph ( int path_num , int para_flag ) {
 	return ( mrph_p ) ;
 }
 
-char *get_path_mrph(int path_num , int para_flag)
+char* get_path_mrph(int path_num, int para_flag)
 {
-    int len = 0;
-    MRPH *mrph_p;
-    char *ret;
+	int len = 0;
+	MRPH* mrph_p;
+	char* ret = NULL;
 
-    if ((mrph_p = prepare_path_mrph(path_num, para_flag)) == NULL) return NULL;
-    len = (int) ( strlen(kigou)+strlen(midasi1)+strlen(yomi)+strlen(midasi2)+strlen(Class[mrph_p->hinsi][0].id)+mrph_p->hinsi/10+1 ) ;
+	if ((mrph_p = prepare_path_mrph(path_num, para_flag)) == NULL) 
+		return NULL;
 
-    if ( mrph_p->bunrui ) {
-	len += (int)strlen(Class[mrph_p->hinsi][mrph_p->bunrui].id);
-    }
-    else {
-	len += 1;
-    }
+	len = (int)(strlen(kigou) + strlen(midasi1) + strlen(yomi) + strlen(midasi2) + strlen(Class[mrph_p->hinsi][0].id) + mrph_p->hinsi / 10 + 1);
 
-    len += mrph_p->bunrui/10+1;
+	if (mrph_p->bunrui) {
+		len += (int)strlen(Class[mrph_p->hinsi][mrph_p->bunrui].id);
+	}
+	else {
+		len += 1;
+	}
 
-    if ( mrph_p->katuyou1 ) {
-	len += (int) strlen(Type[mrph_p->katuyou1].name);
-    }
-    else {
-	len += 1;
-    }
+	len += mrph_p->bunrui / 10 + 1;
 
-    len += mrph_p->katuyou1/10+1;
+	if (mrph_p->katuyou1) {
+		len += (int)strlen(Type[mrph_p->katuyou1].name);
+	}
+	else {
+		len += 1;
+	}
 
-    if ( mrph_p->katuyou2 ) {
-	len += (int) strlen(Form[mrph_p->katuyou1][mrph_p->katuyou2].name);
-    }
-    else {
-	len += 1;
-    }
+	len += mrph_p->katuyou1 / 10 + 1;
 
-    len += mrph_p->katuyou2/10+1;
+	if (mrph_p->katuyou2) {
+		len += (int)strlen(Form[mrph_p->katuyou1][mrph_p->katuyou2].name);
+	}
+	else {
+		len += 1;
+	}
 
-    len += 12;	/* 隙間 10, 改行 1, 終端 1 */
+	len += mrph_p->katuyou2 / 10 + 1;
 
-    switch (Show_Opt2) {
-    case Op_E2:
-	len += (int) strlen(mrph_p->imis) + 1;
-	ret = (char *)malloc(len);
-	sprintf(ret, "%s%s %s %s %s %d %s %d %s %d %s %d %s\n", kigou, midasi1, yomi, midasi2,
-		Class[mrph_p->hinsi][0].id, mrph_p->hinsi,
-		mrph_p->bunrui ? Class[mrph_p->hinsi][mrph_p->bunrui].id : (U_CHAR *)"*", mrph_p->bunrui,
-		mrph_p->katuyou1 ? Type[mrph_p->katuyou1].name : (U_CHAR *)"*", mrph_p->katuyou1,
-		mrph_p->katuyou2 ? Form[mrph_p->katuyou1][mrph_p->katuyou2].name : (U_CHAR *)"*", mrph_p->katuyou2,
-		mrph_p->imis);
-	break;
-    case Op_E:
-	ret = (char *)malloc(len);
-	sprintf(ret, "%s%s %s %s %s %d %s %d %s %d %s %d\n", kigou, midasi1, yomi, midasi2,
-		Class[mrph_p->hinsi][0].id, mrph_p->hinsi,
-		mrph_p->bunrui ? Class[mrph_p->hinsi][mrph_p->bunrui].id : (U_CHAR *)"*", mrph_p->bunrui,
-		mrph_p->katuyou1 ? Type[mrph_p->katuyou1].name : (U_CHAR *)"*", mrph_p->katuyou1,
-		mrph_p->katuyou2 ? Form[mrph_p->katuyou1][mrph_p->katuyou2].name : (U_CHAR *)"*", mrph_p->katuyou2);
-	break;
-    }
-    return ret;
+	len += 12;	/* 隙間 10, 改行 1, 終端 1 */
+
+	switch (Show_Opt2) {
+	case Op_E2:
+		len += (int)strlen(mrph_p->imis) + 1;
+		ret = (char*)malloc(len);
+		sprintf(ret, "%s%s %s %s %s %d %s %d %s %d %s %d %s\n", kigou, midasi1, yomi, midasi2,
+			Class[mrph_p->hinsi][0].id, mrph_p->hinsi,
+			mrph_p->bunrui ? Class[mrph_p->hinsi][mrph_p->bunrui].id : (U_CHAR*)"*", mrph_p->bunrui,
+			mrph_p->katuyou1 ? Type[mrph_p->katuyou1].name : (U_CHAR*)"*", mrph_p->katuyou1,
+			mrph_p->katuyou2 ? Form[mrph_p->katuyou1][mrph_p->katuyou2].name : (U_CHAR*)"*", mrph_p->katuyou2,
+			mrph_p->imis);
+		break;
+	case Op_E:
+		ret = (char*)malloc(len);
+		sprintf(ret, "%s%s %s %s %s %d %s %d %s %d %s %d\n", kigou, midasi1, yomi, midasi2,
+			Class[mrph_p->hinsi][0].id, mrph_p->hinsi,
+			mrph_p->bunrui ? Class[mrph_p->hinsi][mrph_p->bunrui].id : (U_CHAR*)"*", mrph_p->bunrui,
+			mrph_p->katuyou1 ? Type[mrph_p->katuyou1].name : (U_CHAR*)"*", mrph_p->katuyou1,
+			mrph_p->katuyou2 ? Form[mrph_p->katuyou1][mrph_p->katuyou2].name : (U_CHAR*)"*", mrph_p->katuyou2);
+		break;
+	}
+	return ret;
 }
 
 int get_best_path_num()
