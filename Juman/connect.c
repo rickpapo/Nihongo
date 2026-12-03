@@ -81,48 +81,47 @@ void connect_table ( FILE *fp_out ) {
 }
 
 
+#define STR_HELPER(x) #x
+#define STR(x) STR_HELPER(x)
 
-
-
-
-void read_table(FILE *fp)
+void read_table(FILE* fp)
 {
-     int i;
-     U_CHAR tmp_char[MIDASI_MAX];
-     int ret;                          /* for EDRdic '94.Mar */
+	int i;
+	U_CHAR tmp_char[MIDASI_MAX];
+	int ret;                          /* for EDRdic '94.Mar */
 
-     fscanf(fp, "%d\n", &TBL_NUM);
+	fscanf(fp, "%d\n", &TBL_NUM);
 
-     rensetu_tbl = (RENSETU_PAIR *)my_alloc(sizeof(RENSETU_PAIR) * TBL_NUM);
+	rensetu_tbl = (RENSETU_PAIR*)my_alloc(sizeof(RENSETU_PAIR) * TBL_NUM);
 
-     for ( i=0; i<TBL_NUM; i++ ) {
-/*	  while ( fgetc(fp) != '\n' );	  */
-	  fscanf(fp, "%d", &(rensetu_tbl[i].i_pos));
-	  fscanf(fp, "%d", &(rensetu_tbl[i].j_pos));
+	for (i = 0; i < TBL_NUM; i++) {
+		/*	  while ( fgetc(fp) != '\n' );	  */
+		fscanf(fp, "%d", &(rensetu_tbl[i].i_pos));
+		fscanf(fp, "%d", &(rensetu_tbl[i].j_pos));
 
-          ret = fscanf(fp, "%d", &(rensetu_tbl[i].hinsi));
-          if( ret != 0 ) {
-	      fscanf(fp, "%d", &(rensetu_tbl[i].bunrui));
-	      fscanf(fp, "%d", &(rensetu_tbl[i].type));
-	      fscanf(fp, "%d", &(rensetu_tbl[i].form));
-	      fscanf(fp, "%s\n", tmp_char);
-	      if ( tmp_char[0] == '*' )
-		rensetu_tbl[i].goi = NULL;
-	      else {
-	        rensetu_tbl[i].goi = (U_CHAR *)my_alloc(sizeof(U_CHAR) *
-						   MIDASI_MAX );
-	        strcpy(rensetu_tbl[i].goi, tmp_char);
-	      }
-	  }
-          else{                       /* for EDRdic '94.Mar */
-              rensetu_tbl[i].hinsi = -1 ;
-              fscanf(fp, "%s\n", tmp_char);
+		ret = fscanf(fp, "%d", &(rensetu_tbl[i].hinsi));
+		if (ret != 0) {
+			fscanf(fp, "%d", &(rensetu_tbl[i].bunrui));
+			fscanf(fp, "%d", &(rensetu_tbl[i].type));
+			fscanf(fp, "%d", &(rensetu_tbl[i].form));
+			fscanf(fp, "%" STR(sizeof(tmp_char) - 1) "s\n", tmp_char);
+			if (tmp_char[0] == '*')
+				rensetu_tbl[i].goi = NULL;
+			else {
+				rensetu_tbl[i].goi = (U_CHAR*)my_alloc(sizeof(U_CHAR) *
+					MIDASI_MAX);
+				strcpy(rensetu_tbl[i].goi, tmp_char);
+			}
+		}
+		else {                       /* for EDRdic '94.Mar */
+			rensetu_tbl[i].hinsi = -1;
+			fscanf(fp, "%" STR(sizeof(tmp_char) - 1) "s\n", tmp_char);
 
-              rensetu_tbl[i].goi = (U_CHAR *)my_alloc(sizeof(U_CHAR) *
-                                                      MIDASI_MAX );
-              strcpy(rensetu_tbl[i].goi, tmp_char);
-          }
-     }
+			rensetu_tbl[i].goi = (U_CHAR*)my_alloc(sizeof(U_CHAR) *
+				MIDASI_MAX);
+			strcpy(rensetu_tbl[i].goi, tmp_char);
+		}
+	}
 }
 
 void check_edrtable ( MRPH *mrph_p, CELL *x ) /* for EDRdic '94.Mar */ {
