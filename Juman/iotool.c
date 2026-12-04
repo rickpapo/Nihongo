@@ -227,7 +227,7 @@ void error ( int errno, char *msg, ... ) {
 ------------------------------------------------------------------------------
 */
 
-void warning(int errno, char *msg, ...)
+static void warning(int errno, char *msg, ...)
 {
      char *str;
      va_list ap;
@@ -438,13 +438,16 @@ void ls(FILE *fp, char *p, char *f)
 ------------------------------------------------------------------------------
 */
 
-void print_current_time(FILE *fp)
+void print_current_time(FILE* fp)
 {
-     time_t	t;
-     struct tm	*tp;
+	time_t t;
+	struct tm tm_buf;
+	char Buffer[26];
 
-     time(&t); tp = localtime(&t);
-     fprintf(fp, asctime(tp));
+	time(&t);
+	localtime_s(&tm_buf, &t);
+	asctime_s(Buffer, sizeof(Buffer), &tm_buf);
+	fprintf(fp, Buffer);
 }
 
 /*
@@ -541,7 +544,7 @@ void set_jumanrc_fileptr ( char *option_rcfile, int look_rcdefault_p, int exit_r
 ------------------------------------------------------------------------------
 */
 
-void set_jumangram_dirname()
+static void set_jumangram_dirname()
 {
     CELL *cell1,*cell2;
     Jumangram_Dirname[0]='\0';
