@@ -100,7 +100,8 @@ pat_node *load_anode ( pat_node *p_ptr ) {
 				new_l_ptr = & ( p_ptr->il ) ;
 			else {
 				new_l_ptr = malloc_pat_index_list ( ) ;
-				t_ptr->next = new_l_ptr ;
+				if (t_ptr != NULL)
+					t_ptr->next = new_l_ptr ;
 			}
 			new_l_ptr->index = tmp_idx ;
 			new_l_ptr->next = NULL ;
