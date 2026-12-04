@@ -515,24 +515,24 @@ void set_jumanrc_fileptr ( char *option_rcfile, int look_rcdefault_p, int exit_r
 		else
 			sprintf(filename, "%s/.jumanrc" , user_home_ptr);
 #endif
-		if ( ( filename[0] == 0 ) || ( Jumanrc_Fileptr = fopen ( filename, "r" ) ) == NULL ) {
-			if ( look_rcdefault_p ) {
+
+		Jumanrc_Fileptr = NULL;
+
+		if (filename[0] != '\0')
+			Jumanrc_Fileptr = fopen(filename, "r");
+
+		if (Jumanrc_Fileptr == NULL && look_rcdefault_p) {
 #ifdef RC_DEFAULT
-				if ( ( Jumanrc_Fileptr = fopen ( RC_DEFAULT ,"r" ) ) == NULL ) {
-					if ( exit_rc_notfound_p ) {
-						fprintf ( stderr, "not found <.jumanrc> and <RC_DEFAULT> file.\n" ) ;
-						exit ( 0 ) ;
-					} else {
-						Jumanrc_Fileptr = NULL ;
-					}
-				}
-#else
-				fprintf ( stderr, "not found <.jumanrc> file in your home directory.\n" ) ;
-				exit ( 0 ) ;
-#endif
-			} else {
-				Jumanrc_Fileptr = NULL ;
+			Jumanrc_Fileptr = fopen(RC_DEFAULT, "r");
+
+			if (Jumanrc_Fileptr == NULL && exit_rc_notfound_p) {
+				fprintf(stderr, "Neither the file <.jumanrc> nor the file <RC_DEFAULT> were found.\n");
+				exit(0);
 			}
+#else
+			fprintf(stderr, "The file <.jumanrc> was not found in your home directory.\n");
+			exit(0);
+#endif
 		}
 	}
 }
