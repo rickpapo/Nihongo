@@ -92,6 +92,20 @@
 
 #include "juman.h"
 
+#if defined(__cplusplus) && __cplusplus >= 201703L
+#define FALLTHROUGH [[fallthrough]]
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L && defined(__has_c_attribute)
+#if __has_c_attribute(fallthrough)
+#define FALLTHROUGH [[fallthrough]]
+#endif
+#elif defined(__GNUC__) || defined(__clang__)
+#define FALLTHROUGH __attribute__((fallthrough))
+#endif
+
+#ifndef FALLTHROUGH
+#define FALLTHROUGH ((void)0)
+#endif
+
 /*
 ------------------------------------------------------------------------------
 	definition of macros
@@ -620,14 +634,12 @@ int take_data ( int pos, char **pbuf ) {
 
 		if (i == 0) { /* 連語の先頭の形態素 */
 		    con_tbl_bak = new_mrph->con_tbl;
-/*printf("FROM %d %d\n", new_mrph->con_tbl, rengo_con_tbl);*/
 		    if (rengo_con_tbl != -1) {
 			if (add_list[co]) cno = add_list[co]-1; else cno = 0;
 			if (check_matrix_left(rengo_con_tbl+cno) == TRUE)
 			    /* 連語特有の左連接規則 */
 			    new_mrph->con_tbl = rengo_con_tbl+cno;
 		    }
-/*printf("  TO %d\n", new_mrph->con_tbl);*/
 		    pnum_bak = p_buffer_num;
 
 		    if (Show_Opt_debug) {
@@ -1323,7 +1335,7 @@ void print_path_mrph(FILE* output, int path_num, int para_flag)
 		The -E option is added only at this point;
 		since the subsequent output is the same as that for the -e and -e2 options, we do not break. 
 		*/
-		__fallthrough;
+		FALLTHROUGH; // NOSONAR
 	case Op_E:
 	case Op_E2:
 		fprintf(output, "%s %s %s ", midasi1, yomi, midasi2);
