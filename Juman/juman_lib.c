@@ -1323,6 +1323,7 @@ void print_path_mrph(FILE* output, int path_num, int para_flag)
 		The -E option is added only at this point;
 		since the subsequent output is the same as that for the -e and -e2 options, we do not break. 
 		*/
+		__fallthrough;
 	case Op_E:
 	case Op_E2:
 		fprintf(output, "%s %s %s ", midasi1, yomi, midasi2);
