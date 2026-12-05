@@ -97,100 +97,100 @@ void pat_init_tree_top(pat_node *ptr) {
 }
 
 /****************************************************
-* pat_search --- パトリシア木を検索
+* pat_search --- Search a pattern tree
 *
-* パラメータ
-*   key --- 検索キー
-*   x_ptr --- 検索開始位置(ポインタ)
-*   rslt --- 結果を入れる．
+* Parameters
+*   key --- Search key
+*   x_ptr --- Starting position for the search (pointer)
+*   rslt --- Stores the result
 *
-* 返し値
-*   検索終了位置(ポインタ)
+* Return value
+*   Ending position of the search (pointer)
 *
 ****************************************************/
-pat_node *pat_search(FILE *f, char *key, pat_node *x_ptr, char *rslt)
+pat_node* pat_search(FILE* f, char* key, pat_node* x_ptr, char* rslt)
 {
-  pat_node *ptr,*tmp_ptr,*top_ptr = x_ptr,*tmp_x_ptr = x_ptr;
-  int in_hash = 0;
-  pat_index_list *tmp_l_ptr;
-  int key_length = (int) strlen(key); /* キーの文字数を数えておく */
-  char buffer[50000]; /* 汎用バッファ */
-  int totyu_match_len = 0; /* 途中でマッチしたPrefixの文字数 */
-  char *r;
-  long unicode_val;
+	pat_node* ptr, * tmp_ptr, * top_ptr = x_ptr, * tmp_x_ptr = x_ptr;
+	int in_hash = 0;
+	pat_index_list* tmp_l_ptr;
+	int key_length = (int)strlen(key); /* Count the number of characters in the key. */
+	char buffer[50000]; /* General-purpose buffer */
+	int totyu_match_len = 0; /* Number of characters in the prefix that matched along the way */
+	char* r;
+	long unicode_val;
+	char* State = NULL;
 
-  rslt += strlen(rslt);
-  r = rslt;
+	rslt += strlen(rslt);
+	r = rslt;
 
-/*  rslt[0] = '\0';*/
+	do {
+		ptr = x_ptr;
+		unicode_val = bmp_code_point(key);	//-1 indicates a string invalid for UTF-8
+		/* If it’s a threshold bit, then... */
+		OL(checkbit:)OI(ptr->checkbit);
+		if (ptr->checkbit % 8 == 0 && ptr->checkbit != 0 && unicode_val > 0) { /* Searching for a word mid-process */
+			tmp_x_ptr = ptr;
+			do { /* Examine the leftmost node of the left subtree. */
+				tmp_ptr = tmp_x_ptr;
+				tmp_x_ptr = tmp_x_ptr->left;
+			} while (tmp_ptr->checkbit < tmp_x_ptr->checkbit);
 
-  /* OL(pat_search:\n); */
-  do {
-    ptr = x_ptr;
-	unicode_val = bmp_code_point(key);	//-1 indicates a string invalid for UTF-8
-    /* 敷居ビットならば */
-    OL(checkbit:)OI(ptr->checkbit);
-    if(ptr->checkbit % 8 == 0 && ptr->checkbit != 0 && unicode_val > 0){ /* 途中単語を探す */
-      tmp_x_ptr = ptr;
-      do { /* 左部分木の一番左のノードを調べる． */
-	tmp_ptr = tmp_x_ptr;
-	tmp_x_ptr = tmp_x_ptr->left;
-      } while(tmp_ptr->checkbit < tmp_x_ptr->checkbit);
+			/* Check the hash */
+			in_hash = hash_check_proc(f, (tmp_x_ptr->il).index, buffer);
+			strtok_s(buffer, "\t", &State); /* Make the first '\t' a '\0'. */
+			/* Match only the "headword" part of the buffer */
+			if (strncmp(key, buffer, ptr->checkbit / 8) == 0) { /* Found it */
+				totyu_match_len = ptr->checkbit / 8; /* Number of characters in the prefix that matched along the way */
+				tmp_l_ptr = &(tmp_x_ptr->il); /* Retrieving all list elements */
+				while (tmp_l_ptr != NULL) {
+					in_hash = hash_check_proc(f, tmp_l_ptr->index, buffer);
+					r = pat_strcpy(r, buffer);
+					*r++ = '\n';
+					*r = '\0';
+					tmp_l_ptr = tmp_l_ptr->next;
+				}
+			}
+			else { /* Discovered a failure along the way */
+				return x_ptr;
+			}
+		}
 
-      /* ハッシュをチェック */
-      in_hash = hash_check_proc(f,(tmp_x_ptr->il).index,buffer);
-      strtok(buffer,"\t"); /* 最初の '\t' を '\0' にする．*/
-      /* bufferの先頭の「見出し語」部分だけでマッチングを行なう */
-      if(strncmp(key,buffer,ptr->checkbit/8) == 0) { /* 見つけた */
-	totyu_match_len = ptr->checkbit/8; /* 途中でマッチしたPrefixの文字数 */
-	tmp_l_ptr = &(tmp_x_ptr->il); /* 全リスト要素の取り出し */
-	while(tmp_l_ptr != NULL){
-	  in_hash = hash_check_proc(f,tmp_l_ptr->index,buffer);
-	  r = pat_strcpy(r, buffer);
-	  *r++ = '\n';
-	  *r = '\0';
+		/* Distribute items to the left or right based on the checkbit-th bit of the key */
+		if (pat_bits(key, x_ptr->checkbit, key_length) == 1) { 
+			x_ptr = x_ptr->right; 
+		}
+		else { 
+			x_ptr = x_ptr->left; 
+		}
 
-	  tmp_l_ptr = tmp_l_ptr->next;
+	} while (ptr->checkbit < x_ptr->checkbit);
+
+	if (tmp_x_ptr != x_ptr || top_ptr == x_ptr) { /* Check the terminal node */
+		char* s;
+		int tmp_len;
+		/* Check the hash */
+		in_hash = hash_check_proc(f, (x_ptr->il).index, buffer);
+
+		s = strchr(buffer, '\t'); /* Make the first '\t' a '\0'. */
+		*s = '\0';
+		tmp_len = (int)(s - buffer);/* Start */
+
+		/* Match only the "headword" part of the buffer */
+		if (strncmp(key, buffer, tmp_len) == 0) { /* Found a terminal word */
+			if (totyu_match_len != key_length) { /* Check if it's a new word */
+				tmp_l_ptr = &(x_ptr->il); /* Retrieving all list elements */
+				while (tmp_l_ptr != NULL) {
+					in_hash = hash_check_proc(f, tmp_l_ptr->index, buffer);
+					r = pat_strcpy(r, buffer);
+					*r++ = '\n';
+					*r = '\0';
+					tmp_l_ptr = tmp_l_ptr->next;
+				}
+			}
+		}
 	}
-      } else { /* 途中で失敗を発見 */
+
 	return x_ptr;
-      }
-    }
-
-    /* key の checkbitビット目で左右に振り分け */
-    if(pat_bits(key,x_ptr->checkbit,key_length)==1){x_ptr = x_ptr->right;}
-    else {x_ptr = x_ptr->left;}
-
-  } while(ptr->checkbit < x_ptr->checkbit);
-
-
-  if(tmp_x_ptr != x_ptr || top_ptr == x_ptr) { /* 終了ノードをチェックする */
-    char *s;
-    int tmp_len;
-    /* ハッシュをチェック */
-    in_hash = hash_check_proc(f,(x_ptr->il).index,buffer);
-
-    s = strchr(buffer,'\t'); /* 最初の '\t' を '\0' にする．*/
-    *s = '\0';
-    tmp_len = (int) ( s - buffer ) ;/*開始 */
-
-    /* bufferの先頭の「見出し語」部分だけでマッチングを行なう */
-    if(strncmp(key,buffer,tmp_len) == 0){ /* いきどまり単語のPrefixチェック */
-      if(totyu_match_len != key_length){ /* 新登場の単語か否かのチェック */
-	tmp_l_ptr = &(x_ptr->il); /* 全リスト要素の取り出し */
-	while(tmp_l_ptr != NULL){
-	  in_hash = hash_check_proc(f,tmp_l_ptr->index,buffer);
-	  r = pat_strcpy(r, buffer);
-	  *r++ = '\n';
-	  *r = '\0';
-
-	  tmp_l_ptr = tmp_l_ptr->next;
-	}
-      }
-    }
-  }
-
-  return x_ptr;
 }
 
 
@@ -205,47 +205,49 @@ pat_node *pat_search(FILE *f, char *key, pat_node *x_ptr, char *rslt)
 * 返し値
 *   検索終了位置(ポインタ)
 ****************************************************/
-pat_node *pat_search_exact(FILE *f, char *key, pat_node *x_ptr, char *rslt)
+pat_node* pat_search_exact(FILE* f, char* key, pat_node* x_ptr, char* rslt)
 {
-  pat_node *ptr,*top_ptr = x_ptr,*tmp_x_ptr = x_ptr;
-  pat_index_list *tmp_l_ptr;
-  int in_hash;
-  int key_length = (int) strlen(key); /* キーの文字数を数えておく */
-  char buffer[50000]; /* 汎用バッファ */
-  char *r;
+	pat_node* ptr, * top_ptr = x_ptr, * tmp_x_ptr = x_ptr;
+	pat_index_list* tmp_l_ptr;
+	int in_hash;
+	int key_length = (int)strlen(key); /* キーの文字数を数えておく */
+	char buffer[50000]; /* 汎用バッファ */
+	char* r;
+	char* State = NULL;
 
-  rslt += strlen(rslt);
-  r = rslt;
+	rslt += strlen(rslt);
+	r = rslt;
 
-  /*  printf("##");*/
-  do {
-    ptr = x_ptr;
-    /* key の checkbitビット目で左右に振り分け */
-    if(pat_bits(key,x_ptr->checkbit,key_length)==1){x_ptr = x_ptr->right;}
-    else {x_ptr = x_ptr->left;}
+	do {
+		ptr = x_ptr;
+		/* key の checkbitビット目で左右に振り分け */
+		if (pat_bits(key, x_ptr->checkbit, key_length) == 1) { 
+			x_ptr = x_ptr->right; 
+		}
+		else { 
+			x_ptr = x_ptr->left; 
+		}
+	} while (ptr->checkbit < x_ptr->checkbit);
 
-  } while(ptr->checkbit < x_ptr->checkbit);
+	/* ファイルから取って来る */
+	in_hash = hash_check_proc(f, (x_ptr->il).index, buffer);
 
-  /* ファイルから取って来る */
-  in_hash = hash_check_proc(f,(x_ptr->il).index,buffer);
-  /*buffer = get_line(f,x_ptr->il_ptr->index);*/
+	strtok_s(buffer, "\t", &State); /* 最初の '\t' を '\0' にする．*/
 
-  strtok(buffer,"\t"); /* 最初の '\t' を '\0' にする．*/
+	/* bufferの先頭の「見出し語」部分だけでマッチングを行なう */
+	if (strcmp(key, buffer) == 0) { /* いきどまり単語のチェック */
+		tmp_l_ptr = &(x_ptr->il); /* 全リスト要素の取り出し */
+		while (tmp_l_ptr != NULL) {
+			in_hash = hash_check_proc(f, tmp_l_ptr->index, buffer);
+			r = pat_strcpy(r, buffer);
+			*r++ = '\n';
+			*r = '\0';
 
-  /* bufferの先頭の「見出し語」部分だけでマッチングを行なう */
-  if(strcmp(key,buffer) == 0){ /* いきどまり単語のチェック */
-    tmp_l_ptr = &(x_ptr->il); /* 全リスト要素の取り出し */
-    while(tmp_l_ptr != NULL){
-      in_hash = hash_check_proc(f,tmp_l_ptr->index,buffer);
-      r = pat_strcpy(r, buffer);
-      *r++ = '\n';
-      *r = '\0';
+			tmp_l_ptr = tmp_l_ptr->next;
+		}
+	}
 
-      tmp_l_ptr = tmp_l_ptr->next;
-    }
-  }
-
-  return x_ptr;
+	return x_ptr;
 }
 
 /****************************************************
