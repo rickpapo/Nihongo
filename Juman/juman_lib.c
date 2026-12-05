@@ -1275,91 +1275,87 @@ int get_best_path_num()
 
 /*
 ------------------------------------------------------------------------------
-  PROCEDURE: <print_path_mrph> 形態素の表示      >>> changed by yamaji <<<
+  PROCEDURE: <print_path_mrph> Display morphemes     >>> changed by yamaji <<<
 ------------------------------------------------------------------------------
 */
 /*
-  サーバーモード対応のため、引数outputを増やして出力先の変更を可能にする。
-  NACSIS 吉岡
+  To support server mode, an `output` argument has been added to allow the output destination to be changed.
+  Yoshioka, NACSIS
 */
 /* para_flag != 0 なら @出力 */
-void print_path_mrph(FILE* output, int path_num , int para_flag)
+void print_path_mrph(FILE* output, int path_num, int para_flag)
 {
-    PROCESS_BUFFER	*proc_p;
-    MRPH    *mrph_p;
-    int		pos;
-    int     len;
+	PROCESS_BUFFER* proc_p;
+	MRPH* mrph_p;
+	int		pos;
+	int     len;
 
-    if ((mrph_p = prepare_path_mrph(path_num, para_flag)) == NULL) return;
-    proc_p = &(p_buffer[path_num]);
-    pos = proc_p->start;
+	if ((mrph_p = prepare_path_mrph(path_num, para_flag)) == NULL) return;
+	proc_p = &(p_buffer[path_num]);
+	pos = proc_p->start;
 
-    fputs(kigou, output);
+	fputs(kigou, output);
 
-    switch (Show_Opt2) {
-    case Op_F:
-	len = (int) strlen(yomi); yomi[len] = ')'; yomi[len+1] = '\0';
-	fprintf(output, "%-12.12s(%-12.12s%-10.10s %-14.14s",
-		midasi1, yomi, midasi2,
-		Class[mrph_p->hinsi][mrph_p->bunrui].id);
-	if (mrph_p->katuyou1)
-	    fprintf(output, " %-14.14s %-12.12s",
-		    Type[mrph_p->katuyou1].name,
-		    Form[mrph_p->katuyou1][mrph_p->katuyou2].name);
-	fputc('\n', output);
-	break;
+	switch (Show_Opt2) {
+	case Op_F:
+		len = (int)strlen(yomi); yomi[len] = ')'; yomi[len + 1] = '\0';
+		fprintf(output, "%-12.12s(%-12.12s%-10.10s %-14.14s",
+			midasi1, yomi, midasi2,
+			Class[mrph_p->hinsi][mrph_p->bunrui].id);
+		if (mrph_p->katuyou1)
+			fprintf(output, " %-14.14s %-12.12s",
+				Type[mrph_p->katuyou1].name,
+				Form[mrph_p->katuyou1][mrph_p->katuyou2].name);
+		fputc('\n', output);
+		break;
 
-    case Op_C:
-	fprintf(output, "%s %s %s %d %d %d %d\n", midasi1, yomi, midasi2,
-		mrph_p->hinsi, mrph_p->bunrui,
-		mrph_p->katuyou1, mrph_p->katuyou2);
-	break;
+	case Op_C:
+		fprintf(output, "%s %s %s %d %d %d %d\n", midasi1, yomi, midasi2,
+			mrph_p->hinsi, mrph_p->bunrui,
+			mrph_p->katuyou1, mrph_p->katuyou2);
+		break;
 
-    case Op_EE:
-	fprintf(output, "%d ", pos);
-	if (!strcmp(midasi1, "\\ ")) pos++; else pos += (int)strlen(midasi1);
-	fprintf(output, "%d ", pos);
-	/* -E オプションはこの部分だけ追加,
-	   その後は -e -e2 オプションと同様の出力をするので break しない */
+	case Op_EE:
+		fprintf(output, "%d ", pos);
+		if (!strcmp(midasi1, "\\ ")) pos++; else pos += (int)strlen(midasi1);
+		fprintf(output, "%d ", pos);
+		/* 
+		The -E option is added only at this point;
+		since the subsequent output is the same as that for the -e and -e2 options, we do not break. 
+		*/
+	case Op_E:
+	case Op_E2:
+		fprintf(output, "%s %s %s ", midasi1, yomi, midasi2);
 
-    case Op_E:
-    case Op_E2:
-	fprintf(output, "%s %s %s ", midasi1, yomi, midasi2);
+		fprintf(output, "%s ", Class[mrph_p->hinsi][0].id);
+		fprintf(output, "%d ", mrph_p->hinsi);
 
-	fprintf(output, "%s ", Class[mrph_p->hinsi][0].id);
-	fprintf(output, "%d ", mrph_p->hinsi);
+		if (mrph_p->bunrui)
+			fprintf(output, "%s ", Class[mrph_p->hinsi][mrph_p->bunrui].id);
+		else
+			fprintf(output, "* ");
+		fprintf(output, "%d ", mrph_p->bunrui);
 
-	if ( mrph_p->bunrui )
-	  fprintf(output, "%s ", Class[mrph_p->hinsi][mrph_p->bunrui].id);
-	else
-	  fprintf(output, "* ");
-	fprintf(output, "%d ", mrph_p->bunrui);
+		if (mrph_p->katuyou1)
+			fprintf(output, "%s ", Type[mrph_p->katuyou1].name);
+		else
+			fprintf(output, "* ");
+		fprintf(output, "%d ", mrph_p->katuyou1);
 
-	if ( mrph_p->katuyou1 )
-	  fprintf(output, "%s ", Type[mrph_p->katuyou1].name);
-	else
-	  fprintf(output, "* ");
-	fprintf(output, "%d ", mrph_p->katuyou1);
+		if (mrph_p->katuyou2)
+			fprintf(output, "%s ", Form[mrph_p->katuyou1][mrph_p->katuyou2].name);
+		else
+			fprintf(output, "* ");
+		fprintf(output, "%d", mrph_p->katuyou2);
 
-	if ( mrph_p->katuyou2 )
-	  fprintf(output, "%s ", Form[mrph_p->katuyou1][mrph_p->katuyou2].name);
-	else
-	  fprintf(output, "* ");
-	fprintf(output, "%d", mrph_p->katuyou2);
+		if (Show_Opt2 == Op_E) {
+			fprintf(output, "\n");	/* -e では imis は出力しない */
+			break;
+		}
 
-	if (Show_Opt2 == Op_E) {
-	    fprintf(output, "\n");	/* -e では imis は出力しない */
-	    break;
+		fprintf(output, " %s\n", mrph_p->imis);
+		break;
 	}
-
-	/* for SRI
-	   fprintf(stdout, "\n");
-	   if (para_flag) fprintf(stdout , "@ ");
-	   */
-
-	fprintf(output, " %s\n", mrph_p->imis);
-	break;
-    }
 }
 
 void process_path_mrph(FILE* output, int path_num, int para_flag) {
