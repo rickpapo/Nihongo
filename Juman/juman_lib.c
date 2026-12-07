@@ -570,11 +570,16 @@ int take_data(int pos, char** pbuf) {
 
 	s = *pbuf;
 
+	// NOTE: The following code assumes that the input string is well-formed and contains a tab character,
+	//  and that tab character does not start the line.
 	k = 0;
-	while ((mrph.midasi[k++] = *(s++)) != '\t') {}
+	while ((mrph.midasi[k++] = *(s++)) != '\t') { }
+	if (k == 0)
+		return FALSE;
+
 	mrph.midasi[k - 1] = '\0';
 
-	if (*s == 0xff) { /* 連語情報だった場合 */
+	if (*s == 0xff) { /* In the case of multi-word expression information */
 
 #define 	RENGO_BUFSIZE		20
 
@@ -589,7 +594,7 @@ int take_data(int pos, char** pbuf) {
 		rengo_weight = mrph.weight;
 		num = mrph.bunrui;
 
-		for (i = 0; i < num; i++) { /* まず，連語全体をバッファに読み込む */
+		for (i = 0; i < num; i++) { /* First, load the entire multi-word expression into a buffer. */
 			new_mrph = &mrph_buf[i];
 			k = 0;
 			while ((new_mrph->midasi[k++] = *(s++)) != ' ');
@@ -598,17 +603,15 @@ int take_data(int pos, char** pbuf) {
 			s = _take_data(s, new_mrph);
 
 			length = (int)strlen(new_mrph->midasi);
-			if (Class[new_mrph->hinsi][new_mrph->bunrui].kt) /* 活用する */
-				if (i < num - 1) { /* 末尾以外の活用語 */
+			if (Class[new_mrph->hinsi][new_mrph->bunrui].kt) /* make effective use of */
+				if (i < num - 1) { /* Inflected words other than those at the end of a sentence or clause */
 					length += (int)strlen(Form[new_mrph->katuyou1][new_mrph->katuyou2].gobi);
 					new_mrph->con_tbl += (new_mrph->katuyou2 - 1);
 				}
 			new_mrph->length = length;
 
 			if (i < num - 1)
-				pos += length; /* 末尾形態素の位置を保存 */
-
-			/*printf(".....%d/%d   %s %d\n", i, num, new_mrph->midasi, new_mrph->con_tbl);*/
+				pos += length; /* Preserve the position of the final morpheme */
 		}
 
 		new_mrph = &mrph_buf[num - 1];
@@ -622,7 +625,7 @@ int take_data(int pos, char** pbuf) {
 				add_list[1] = -1;
 			}
 			else {
-				/* 末尾の形態素が活用する場合 */
+				/* When the final morpheme undergoes inflection */
 				k2 = strlen(new_mrph->midasi) ? 1 : 2;
 				co = 0;
 				while (katuyou_process(pos, &k2, *new_mrph, &length)) {
@@ -633,25 +636,25 @@ int take_data(int pos, char** pbuf) {
 			}
 		}
 
-		/* 活用形ごとに連語を追加していく */
+		/* Add collocations for each inflectional form. */
 		for (co = 0; add_list[co] >= 0; co++) {
 			pos = pos_bak;
 			for (i = 0; i < num; i++) {
 				m_buffer[m_buffer_num] = mrph_buf[i];
 				new_mrph = &m_buffer[m_buffer_num];
 
-				if (i == 0) { /* 連語の先頭の形態素 */
+				if (i == 0) { /* The initial morpheme of a multi-word expression */
 					con_tbl_bak = new_mrph->con_tbl;
 					if (rengo_con_tbl != -1) {
 						if (add_list[co]) cno = add_list[co] - 1; else cno = 0;
 						if (check_matrix_left(rengo_con_tbl + cno) == TRUE)
-							/* 連語特有の左連接規則 */
+							/* Left-collocation rules specific to multi-word expressions */
 							new_mrph->con_tbl = rengo_con_tbl + cno;
 					}
 					pnum_bak = p_buffer_num;
 
 					if (Show_Opt_debug) {
-						printf("\\begin{形態素→連語} %s", mrph.midasi);
+						printf("\\begin{Morpheme → Collocation} %s", mrph.midasi);
 						if (add_list[co])
 							printf("%s",
 								Form[mrph_buf[num - 1].katuyou1][add_list[co]].gobi);
